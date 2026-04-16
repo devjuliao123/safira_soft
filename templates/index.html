@@ -15,7 +15,7 @@
 <body class="bg-slate-50 text-slate-800 min-h-screen bg-grid p-6">
 
     <div class="max-w-5xl mx-auto space-y-8">
-        
+
         <header class="flex justify-between items-center bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
             <div>
                 <h1 class="text-2xl font-bold text-blue-600 flex items-center gap-2">
@@ -32,7 +32,7 @@
         </header>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
+
             <div class="lg:col-span-1 space-y-6">
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                     <h2 class="text-lg font-semibold mb-6 flex items-center gap-2">
@@ -92,7 +92,7 @@
                                 </tbody>
                         </table>
                     </div>
-                    
+
                     <div id="emptyState" class="hidden p-12 text-center text-slate-400">
                         <i data-lucide="database" class="w-12 h-12 mx-auto mb-3 opacity-20"></i>
                         <p>Nenhuma organização encontrada no banco.</p>
@@ -107,7 +107,22 @@
         lucide.createIcons();
 
         // Carregar a lista ao iniciar
-        window.onload = listarOrgs;
+        window.onload = () => {
+            listarOrgs();
+            atualizarProximoId();
+        };
+
+        async function atualizarProximoId() {
+            try {
+                const res = await fetch("/proximo-id");
+                const data = await res.json();
+                if (data.sucesso) {
+                    document.getElementById("numero_display").value = data.proximo;
+                }
+            } catch (e) {
+                console.error("Erro ao buscar próximo ID:", e);
+            }
+        }
 
         // Nota: Para listar, você precisará de uma rota no app.py que retorne o SELECT da tbl_organizacoes
         // Vou simular a chamada, mas a lógica de criação continua a mesma que você enviou.
@@ -117,12 +132,12 @@
             // Nota: Se você ainda não criou a rota /listar no Flask, o grid ficará vazio.
             // Aqui estamos focando no design.
             grid.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400 italic">Sincronizando com o banco de dados...</td></tr>`;
-            
+
             try {
                 // Simulando a listagem (Ideal: criar @app.route("/organizacoes") no app.py)
                 const res = await fetch("/organizacoes"); // Caso você crie esta rota
                 const data = await res.json();
-                
+
                 if (data.length === 0) throw new Error();
 
                 grid.innerHTML = "";
@@ -152,7 +167,7 @@
             const btn = document.getElementById("btnCriar");
             const nome = document.getElementById("nome").value;
             const container = document.getElementById("statusContainer");
-            
+
             if (!nome) return;
 
             btn.disabled = true;
@@ -174,6 +189,7 @@
                     document.getElementById("msgBody").innerText = `Instância ${data.schema} pronta.`;
                     document.getElementById("nome").value = "";
                     listarOrgs(); // Atualiza o grid automaticamente
+                    atualizarProximoId(); // Atualiza o próximo ID sugerido
                 } else {
                     throw new Error(data.mensagem);
                 }
