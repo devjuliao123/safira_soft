@@ -175,6 +175,23 @@ CREATE TABLE tbl_garantias (
 );
 
 -- =========================
+-- CONTROLE DE ACESSO
+-- =========================
+
+CREATE TABLE tbl_usuarios (
+    id SERIAL PRIMARY KEY,
+    nome VARCHAR(100),
+    email VARCHAR(150) UNIQUE NOT NULL,
+    senha VARCHAR(255) NOT NULL,
+    ativo BOOLEAN DEFAULT TRUE,
+    criado_em TIMESTAMP DEFAULT NOW()
+);
+
+-- Usuário padrão para suporte
+INSERT INTO tbl_usuarios (nome, email, senha)
+VALUES ('Suporte Safira', 'suporte@safirasoftwares.inf.br', 'safira');
+
+-- =========================
 -- TABELA DE LOG DO SISTEMA
 -- =========================
 
