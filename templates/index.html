@@ -10,29 +10,74 @@
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; }
         .bg-grid { background-size: 20px 20px; background-image: radial-gradient(circle, #e2e8f0 1px, transparent 1px); }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen bg-grid p-6">
 
     <div class="max-w-5xl mx-auto space-y-8">
-        
+
         <header class="flex justify-between items-center bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
             <div>
                 <h1 class="text-2xl font-bold text-blue-600 flex items-center gap-2">
-                    <i data-lucide="layers" class="w-8 h-8"></i>
-                    Safira <span class="text-slate-400 font-light">SaaS Control</span>
+                    <i data-lucide="cloud" class="w-8 h-8 animate-float"></i>
+                    Safira <span class="text-slate-400 font-light text-slate-400/60">Cloud</span>
                 </h1>
-                <p class="text-slate-500 text-sm">Gerenciamento de instâncias e schemas isolados</p>
             </div>
-            <div class="text-right">
-                <span id="totalOrgs" class="bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-                    Carregando...
-                </span>
+            <div class="hidden md:flex items-center gap-4">
+                <div class="text-right border-r pr-4 border-slate-100">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Status Global</p>
+                    <p class="text-xs font-semibold text-emerald-500 flex items-center justify-end gap-1">
+                        <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span> Operacional
+                    </p>
+                </div>
+                <div class="bg-slate-50 p-2 rounded-lg">
+                    <i data-lucide="shield-check" class="w-6 h-6 text-blue-500"></i>
+                </div>
             </div>
         </header>
 
+        <!-- Seção de Estatísticas -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4 hover:border-blue-200 transition-colors cursor-default group">
+                <div class="bg-blue-50 p-3 rounded-xl group-hover:bg-blue-600 transition-colors">
+                    <i data-lucide="database" class="w-6 h-6 text-blue-600 group-hover:text-white transition-colors"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total de Instâncias</p>
+                    <p id="statTotal" class="text-2xl font-bold text-slate-700">--</p>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4 hover:border-blue-200 transition-colors cursor-default group">
+                <div class="bg-emerald-50 p-3 rounded-xl group-hover:bg-emerald-500 transition-colors">
+                    <i data-lucide="activity" class="w-6 h-6 text-emerald-600 group-hover:text-white transition-colors"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Schemas Ativos</p>
+                    <p id="statAtivos" class="text-2xl font-bold text-slate-700">--</p>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4 hover:border-blue-200 transition-colors cursor-default group">
+                <div class="bg-purple-50 p-3 rounded-xl group-hover:bg-purple-500 transition-colors">
+                    <i data-lucide="server" class="w-6 h-6 text-purple-600 group-hover:text-white transition-colors"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Próximo ID</p>
+                    <p id="statProximo" class="text-2xl font-bold text-slate-700">--</p>
+                </div>
+            </div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
+
             <div class="lg:col-span-1 space-y-6">
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                     <h2 class="text-lg font-semibold mb-6 flex items-center gap-2">
@@ -43,7 +88,7 @@
                     <div class="space-y-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Próximo Schema</label>
-                            <input type="text" id="numero_display" value="AUTO-SEQUENCE" readonly
+                            <input type="text" id="numero_display" value="..." readonly
                                 class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg text-blue-600 font-mono text-sm outline-none cursor-not-allowed">
                         </div>
 
@@ -92,7 +137,7 @@
                                 </tbody>
                         </table>
                     </div>
-                    
+
                     <div id="emptyState" class="hidden p-12 text-center text-slate-400">
                         <i data-lucide="database" class="w-12 h-12 mx-auto mb-3 opacity-20"></i>
                         <p>Nenhuma organização encontrada no banco.</p>
@@ -107,7 +152,23 @@
         lucide.createIcons();
 
         // Carregar a lista ao iniciar
-        window.onload = listarOrgs;
+        window.onload = () => {
+            listarOrgs();
+            atualizarProximoId();
+        };
+
+        async function atualizarProximoId() {
+            try {
+                const res = await fetch("/proximo-id");
+                const data = await res.json();
+                if (data.sucesso) {
+                    document.getElementById("numero_display").value = data.proximo;
+                    document.getElementById("statProximo").innerText = data.proximo;
+                }
+            } catch (e) {
+                console.error("Erro ao buscar próximo ID:", e);
+            }
+        }
 
         // Nota: Para listar, você precisará de uma rota no app.py que retorne o SELECT da tbl_organizacoes
         // Vou simular a chamada, mas a lógica de criação continua a mesma que você enviou.
@@ -117,33 +178,49 @@
             // Nota: Se você ainda não criou a rota /listar no Flask, o grid ficará vazio.
             // Aqui estamos focando no design.
             grid.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400 italic">Sincronizando com o banco de dados...</td></tr>`;
-            
+
             try {
                 // Simulando a listagem (Ideal: criar @app.route("/organizacoes") no app.py)
                 const res = await fetch("/organizacoes"); // Caso você crie esta rota
                 const data = await res.json();
-                
+
                 if (data.length === 0) throw new Error();
 
                 grid.innerHTML = "";
                 data.forEach(org => {
-                    grid.innerHTML += `
-                        <tr class="hover:bg-blue-50/50 transition-colors">
-                            <td class="px-6 py-4 font-mono text-xs text-blue-600 font-semibold">${org.schema}</td>
-                            <td class="px-6 py-4 text-sm font-medium text-slate-700">${org.nome}</td>
-                            <td class="px-6 py-4">
-                                <span class="flex items-center gap-1.5 text-emerald-600 text-xs font-bold">
-                                    <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-                                    ATIVO
-                                </span>
-                            </td>
-                        </tr>
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-blue-50/50 transition-colors";
+
+                    const tdSchema = document.createElement('td');
+                    tdSchema.className = "px-6 py-4 font-mono text-xs text-blue-600 font-semibold";
+                    tdSchema.textContent = org.schema;
+
+                    const tdNome = document.createElement('td');
+                    tdNome.className = "px-6 py-4 text-sm font-medium text-slate-700";
+                    tdNome.textContent = org.nome;
+
+                    const tdStatus = document.createElement('td');
+                    tdStatus.className = "px-6 py-4";
+                    tdStatus.innerHTML = `
+                        <span class="flex items-center gap-1.5 text-emerald-600 text-xs font-bold">
+                            <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                            ATIVO
+                        </span>
                     `;
+
+                    tr.appendChild(tdSchema);
+                    tr.appendChild(tdNome);
+                    tr.appendChild(tdStatus);
+                    grid.appendChild(tr);
                 });
-                document.getElementById("totalOrgs").innerText = `${data.length} Organizações`;
+                document.getElementById("statTotal").innerText = data.length;
+                document.getElementById("statAtivos").innerText = data.length;
+                // document.getElementById("totalOrgs").innerText = `${data.length} Organizações`;
             } catch (e) {
                 grid.innerHTML = `<tr><td colspan="3" class="p-8 text-center text-slate-400">Aguardando novos registros...</td></tr>`;
-                document.getElementById("totalOrgs").innerText = `0 Organizações`;
+                document.getElementById("statTotal").innerText = "0";
+                document.getElementById("statAtivos").innerText = "0";
+                // document.getElementById("totalOrgs").innerText = `0 Organizações`;
             }
             lucide.createIcons();
         }
@@ -152,7 +229,7 @@
             const btn = document.getElementById("btnCriar");
             const nome = document.getElementById("nome").value;
             const container = document.getElementById("statusContainer");
-            
+
             if (!nome) return;
 
             btn.disabled = true;
@@ -174,6 +251,7 @@
                     document.getElementById("msgBody").innerText = `Instância ${data.schema} pronta.`;
                     document.getElementById("nome").value = "";
                     listarOrgs(); // Atualiza o grid automaticamente
+                    atualizarProximoId(); // Atualiza o próximo ID sugerido
                 } else {
                     throw new Error(data.mensagem);
                 }
